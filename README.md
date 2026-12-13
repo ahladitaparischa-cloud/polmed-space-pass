@@ -1,0 +1,59 @@
+# Polmed Space Pass
+
+Aplikasi desktop Java Swing untuk pengelolaan peminjaman fasilitas, laboratorium, studio, dan ruang Gedung N Politeknik Negeri Medan.
+
+## Teknologi
+- Java 17, Maven, Swing, MySQL/JDBC
+- PDFBox 3 untuk surat persetujuan PDF
+- ZXing untuk QR Code verifikasi
+
+## Fitur yang tersedia dalam paket ini
+- Login NIM/username dengan password PBKDF2.
+- Setup admin pertama melalui tombol **Buat Admin Pertama / Setup Akun**. Tombol ini hanya dapat membuat admin jika belum ada akun ADMIN_PRODI.
+- Dashboard ringkasan.
+- CRUD dasar fasilitas (tambah, ubah, nonaktifkan).
+- Pembuatan akun mahasiswa/pengurus HMPS dan penonaktifan akun.
+- Pengajuan peminjaman fasilitas, termasuk pilihan individu/HMPS dan rentang waktu.
+- Persetujuan/penolakan admin, catatan keputusan, dan pemeriksaan bentrok waktu untuk fasilitas yang sama.
+- Pembuatan surat PDF berisi QR Code dan kode verifikasi; verifikasi kode di aplikasi.
+- Pencatatan pengembalian dan ekspor laporan CSV.
+
+## Persiapan database
+1. Jalankan MySQL melalui XAMPP.
+2. Buka phpMyAdmin, impor `database/polmed_space_pass.sql`.
+3. Pastikan database `polmed_space_pass` terbentuk.
+4. Default koneksi: `localhost:3306`, database `polmed_space_pass`, user `root`, password kosong. Ubah properti sistem jika konfigurasi MySQL berbeda: `-Dpolmed.db.url=... -Dpolmed.db.user=... -Dpolmed.db.password=...`.
+
+## Membuka di NetBeans
+1. Ekstrak ZIP.
+2. NetBeans > File > Open Project, pilih folder `PolmedSpacePass`.
+3. Pastikan JDK 17 tersedia dan Maven mengunduh dependensi dari internet.
+4. Jalankan file `id.polmed.spacepass.Main`.
+5. Pada login pertama, pilih **Buat Admin Pertama / Setup Akun**, buat username dan password minimal 8 karakter, lalu login.
+6. Admin menambahkan data fasilitas dan akun mahasiswa/pengurus melalui menu.
+
+## Aturan penggunaan
+- Admin Prodi memiliki akses persetujuan, pengelolaan pengguna, surat digital, dan laporan.
+- Mahasiswa/Pengurus HMPS dapat mengajukan dan melihat daftar pengajuan.
+- Isi data fasilitas resmi (kode, lokasi, kapasitas, jumlah unit, kategori) berdasarkan inventaris Prodi. Jangan menganggap data contoh sebagai data inventaris resmi.
+- Surat hanya dapat diterbitkan untuk status DISETUJUI. QR memuat nomor surat dan kode verifikasi internal aplikasi. Untuk verifikasi publik, aplikasi perlu dipasang pada server/URL institusi.
+
+## Batasan yang perlu diuji sebelum demo/produksi
+- Sistem saat ini mengelola satu fasilitas per pengajuan; pengajuan multi-alat perlu pengembangan lanjutan.
+- Pemeriksaan bentrok dilakukan pada saat persetujuan dan perlu penguatan transaksi/locking untuk pemakaian multi-admin bersamaan.
+- Pengembalian mengubah status pengajuan menjadi SELESAI; skenario pengembalian parsial/multi-item belum didukung.
+- Akun awal tidak disertai password bawaan.
+- Pastikan seluruh modul diuji di komputer NetBeans dan versi MySQL yang digunakan sebelum presentasi.
+
+## Atribusi
+Bagian struktur dan implementasi modul GUI/CRUD/peminjaman/dokumen pada paket ini dibantu AI dan perlu dipahami serta diverifikasi oleh pengembang sebelum digunakan sebagai tugas akademik.
+
+## Pembaruan (dibantu AI)
+Alur: DIAJUKAN → DISETUJUI → (Serahkan) BERLANGSUNG → (Pengembalian) SELESAI. Bisa DIBATALKAN sebelum diserahkan.
+
+## Poin OOP untuk presentasi
+- Abstraksi & inheritance: `Pengguna` (abstract) diturunkan ke `Mahasiswa` dan `AdminProdi`.
+- Polimorfisme: `getJenisPengguna()`.
+- Enkapsulasi: field `private final` dengan getter.
+- Singleton: `KoneksiDB`.
+- Pemisahan lapisan: view → `PeminjamanService` (aturan bisnis, transaksi) → database.
