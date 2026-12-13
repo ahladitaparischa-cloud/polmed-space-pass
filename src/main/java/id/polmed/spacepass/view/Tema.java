@@ -26,6 +26,8 @@ public final class Tema {
             UIManager.put(k + ".background", CREAM);
     }
 
+    // Catatan rancangan: instanceof di sini memeriksa tipe komponen Swing (JButton, JTable, dst.) yang kelasnya
+    // milik JDK sehingga tidak bisa diberi method baru. Ini penelusuran pohon tampilan, bukan pemrosesan objek domain.
     static void hias(Component c) {
         if (c instanceof JButton b && b.isContentAreaFilled() && !b.getText().isBlank()) tombol(b);
         if (c instanceof JTable t) tabel(t);

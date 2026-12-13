@@ -56,20 +56,21 @@ Alur: DIAJUKAN → DISETUJUI → (Serahkan) BERLANGSUNG → (Pengembalian) SELES
 
 ## Poin OOP untuk presentasi
 - Abstraksi & inheritance: `Pengguna` (abstract) diturunkan ke `Mahasiswa` dan `AdminProdi`.
-- Polimorfisme: `getJenisPengguna()`.
+- Polimorfisme: `getJenisPengguna()`; `FasilitasController.hitungAktif` memproses daftar `DapatDinonaktifkan` (campuran Pengguna dan Fasilitas) tanpa `instanceof`.
+- Interface: `DapatDinonaktifkan`, dipasang hanya pada `Pengguna` dan `Fasilitas` karena keduanya tidak boleh dihapus (dirujuk riwayat peminjaman), hanya dinonaktifkan.
 - Enkapsulasi: field `private final` dengan getter.
 - Singleton: `KoneksiDB`.
-- Pemisahan lapisan: view → `PeminjamanService` (aturan bisnis, transaksi) → database.
+- Pemisahan lapisan: tab Fasilitas → `FasilitasController` → `FasilitasDAO`; peminjaman → `PeminjamanService` (aturan bisnis, transaksi) → database.
 
 ## Struktur paket
 ```
 id.polmed.spacepass
-├── model        Pengguna (abstract), Mahasiswa, AdminProdi, Role, BarisLaporan (record)
+├── model        Pengguna (abstract), Mahasiswa, AdminProdi, Fasilitas, KategoriFasilitas, DapatDinonaktifkan (interface), Role, BarisLaporan (record)
 ├── exception    SpacePassException dan turunannya: DataTidakValid, BentrokJadwal, StatusPengajuan, AksesDitolak
 ├── basisdata    KoneksiDB (Singleton), UjiKoneksi
-├── dao          AutentikasiDAO, LaporanDAO
+├── dao          AutentikasiDAO, FasilitasDAO, LaporanDAO
 ├── service      PeminjamanService (transaksi), ValidasiPengajuan
-├── controller   LaporanController (urut, saring, rekap, ekspor CSV)
+├── controller   FasilitasController (validasi, CRUD fasilitas), LaporanController (urut, saring, rekap, ekspor CSV)
 ├── util         PasswordUtil
 ├── view         LoginFrame, DashboardFrame, Beranda, Tema, Gradasi
 └── Main
@@ -84,7 +85,7 @@ java -jar target/polmed-space-pass-1.0.0.jar
 JAR sudah memuat seluruh pustaka. MySQL harus berjalan dan database sudah diimpor (lihat Persiapan database).
 
 ## Pengujian
-`mvn test` menjalankan tes JUnit 5: validasi pengajuan (nilai batas waktu, jenis HMPS), PasswordUtil (batas 8 karakter, salt acak, hash rusak), polimorfisme Pengguna, hierarki eksepsi, serta pengurutan/penyaringan/rekap laporan.
+`mvn test` menjalankan tes JUnit 5: validasi pengajuan (nilai batas waktu, jenis HMPS), PasswordUtil (batas 8 karakter, salt acak, hash rusak), polimorfisme Pengguna, hierarki eksepsi, pengurutan/penyaringan/rekap laporan, serta validasi fasilitas (nilai batas jumlah unit dan kapasitas).
 
 ## Design pattern
 Singleton pada `KoneksiDB`; alasan dan dua kemungkinan nyata penggunaannya tertulis di komentar kelas tersebut.
@@ -92,3 +93,5 @@ Singleton pada `KoneksiDB`; alasan dan dua kemungkinan nyata penggunaannya tertu
 ## Rincian atribusi AI
 - Sebelumnya: struktur dan implementasi modul GUI/CRUD/peminjaman/dokumen (lihat bagian Atribusi AI di atas dan komentar di kodenya).
 - Pembaruan terakhir (Claude): keluarga kelas `exception`, `ValidasiPengajuan` (dipindahkan dari `PeminjamanService.ajukan`), `LaporanDAO`, `LaporanController` beserta ekspor laporan memakai `SwingWorker` di `DashboardFrame`, komentar alasan Singleton di `KoneksiDB`, JavaDoc beberapa method, tambahan kelas uji, plugin Maven Shade di `pom.xml`, dan class diagram. Setiap bagian punya komentar atribusi tepat di atas kodenya.
+
+- Pembaruan berikutnya (Claude): interface `DapatDinonaktifkan`, kelas domain `Fasilitas` dan `KategoriFasilitas`, `FasilitasDAO`, `FasilitasController`, `FasilitasControllerTest`, dan perubahan tab Fasilitas di `DashboardFrame` agar tidak menulis SQL. Setiap bagian punya komentar atribusi tepat di atas kodenya.

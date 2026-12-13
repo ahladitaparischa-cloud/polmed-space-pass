@@ -8,6 +8,9 @@ digraph G {
     Mahasiswa [label="{Mahasiswa|- nim: String\l- programStudi: String\l|+ getJenisPengguna(): String\l}"];
     AdminProdi [label="{AdminProdi||+ getJenisPengguna(): String\l}"];
     Role [label="{«enum» Role|MAHASISWA\lPENGURUS_HMPS\lADMIN_PRODI\l}", fillcolor="#EEEEEE"];
+    DapatDinonaktifkan [label="{«interface» DapatDinonaktifkan||+ isAktif(): boolean\l+ labelStatus(): String\l}", fillcolor="#EEEEEE"];
+    Fasilitas [label="{Fasilitas|- id: long\l- kode, nama, jenis: String\l- lokasi, kondisi: String\l- jumlahUnit: int\l- kapasitas: Integer\l- aktif: boolean\l|+ isAktif(): boolean\l}"];
+    KategoriFasilitas [label="{KategoriFasilitas|- id: long\l- nama: String\l- jenis: String\l}"];
     BarisLaporan [label="{«record» BarisLaporan|kode, pemohon, kegiatan,\lstatus: String\ltanggal: LocalDateTime\l}", fillcolor="#EEEEEE"];
   }
   subgraph cluster_exc { label="exception"; style=dashed; color="#999999";
@@ -20,12 +23,14 @@ digraph G {
   subgraph cluster_data { label="basisdata / dao / util"; style=dashed; color="#999999";
     KoneksiDB [label="{«Singleton» KoneksiDB|- INSTANCE: KoneksiDB\l|+ getInstance(): KoneksiDB\l+ getConnection(): Connection\l}"];
     AutentikasiDAO [label="{AutentikasiDAO||+ login(login, password): Pengguna\l}"];
+    FasilitasDAO [label="{FasilitasDAO||+ semua(): List\<Fasilitas\>\l+ cari(id): Optional\l+ semuaKategori(): List\l+ simpan(f)\l+ nonaktifkan(id)\l}"];
     LaporanDAO [label="{LaporanDAO||+ semua(): List\<BarisLaporan\>\l}"];
     PasswordUtil [label="{PasswordUtil||+ hash(password): String\l+ verify(password, hash): boolean\l}"];
   }
   subgraph cluster_logic { label="service / controller"; style=dashed; color="#999999";
     PeminjamanService [label="{PeminjamanService||+ ajukan(...): String\l+ putuskan(id, admin, setuju, catatan)\l+ batalkan(id, pengguna)\l+ serahkan(id, admin)\l- cekStok(...)\l}"];
     ValidasiPengajuan [label="{ValidasiPengajuan||+ periksa(...)\l}"];
+    FasilitasController [label="{FasilitasController||+ daftar(): List\<Fasilitas\>\l+ simpan(f)\l+ nonaktifkan(id)\l+ validasi(f)  «static»\l+ hitungAktif(data): long  «static»\l}"];
     LaporanController [label="{LaporanController||+ urutkanTerbaru(data): List\l+ saringStatus(data, status): List\l+ rekapPerStatus(data): Map\l+ eksporCsv(tujuan): int\l}"];
   }
   subgraph cluster_view { label="view"; style=dashed; color="#999999";
@@ -39,6 +44,9 @@ digraph G {
   Mahasiswa -> Pengguna [arrowhead=empty];
   AdminProdi -> Pengguna [arrowhead=empty];
   Pengguna -> Role [arrowhead=vee, label="role"];
+  Pengguna -> DapatDinonaktifkan [style=dashed, arrowhead=empty, label="implements"];
+  Fasilitas -> DapatDinonaktifkan [style=dashed, arrowhead=empty, label="implements"];
+  Fasilitas -> KategoriFasilitas [arrowhead=vee, label="kategori"];
   DataTidakValidException -> SpacePassException [arrowhead=empty];
   BentrokJadwalException -> SpacePassException [arrowhead=empty];
   StatusPengajuanException -> SpacePassException [arrowhead=empty];
@@ -57,6 +65,12 @@ digraph G {
   ValidasiPengajuan -> DataTidakValidException [style=dashed, arrowhead=vee, label="throws"];
   ValidasiPengajuan -> Pengguna [style=dashed, arrowhead=vee];
   LaporanController -> LaporanDAO [arrowhead=odiamond, label="dao"];
+  FasilitasController -> FasilitasDAO [arrowhead=odiamond, label="dao"];
+  FasilitasController -> DataTidakValidException [style=dashed, arrowhead=vee, label="throws"];
+  FasilitasController -> Fasilitas [style=dashed, arrowhead=vee];
+  FasilitasDAO -> KoneksiDB [style=dashed, arrowhead=vee, label="uses"];
+  FasilitasDAO -> Fasilitas [style=dashed, arrowhead=vee, label="creates"];
+  DashboardFrame -> FasilitasController [style=dashed, arrowhead=vee, label="uses"];
   LaporanController -> BarisLaporan [style=dashed, arrowhead=vee];
   LoginFrame -> AutentikasiDAO [style=dashed, arrowhead=vee, label="uses"];
   LoginFrame -> DashboardFrame [style=dashed, arrowhead=vee, label="opens"];

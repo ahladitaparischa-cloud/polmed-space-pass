@@ -1,6 +1,6 @@
 package id.polmed.spacepass.model;
 
-public abstract class Pengguna {
+public abstract class Pengguna implements DapatDinonaktifkan {
     private final long id;
     private final String loginId;
     private final String nama;
@@ -19,6 +19,7 @@ public abstract class Pengguna {
     public String getLoginId() { return loginId; }
     public String getNama() { return nama; }
     public Role getRole() { return role; }
+    @Override
     public boolean isAktif() { return aktif; }
 
     public abstract String getJenisPengguna();

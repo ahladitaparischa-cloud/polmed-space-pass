@@ -3,12 +3,15 @@ package id.polmed.spacepass.view;
 import id.polmed.spacepass.model.*;
 import id.polmed.spacepass.basisdata.KoneksiDB;
 import id.polmed.spacepass.util.PasswordUtil;
+import id.polmed.spacepass.controller.FasilitasController;
+import id.polmed.spacepass.exception.DataTidakValidException;
 import javax.swing.*;import javax.swing.table.*;import java.awt.*;import java.sql.*;import java.time.*;import java.time.format.DateTimeFormatter;import java.util.*;import java.io.*;import java.nio.file.*;import java.util.UUID;
 import com.google.zxing.*;import com.google.zxing.client.j2se.MatrixToImageWriter;import com.google.zxing.qrcode.QRCodeWriter;
 import org.apache.pdfbox.pdmodel.*;import org.apache.pdfbox.pdmodel.common.PDRectangle;import org.apache.pdfbox.pdmodel.font.PDType1Font;import org.apache.pdfbox.pdmodel.font.Standard14Fonts;import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 
 /** Dashboard modular Polmed Space Pass. Atribusi AI: rancangan tab CRUD, peminjaman, persetujuan, surat digital, dan laporan. */
 public class DashboardFrame extends JFrame {
+ private final FasilitasController fasilitasCtl=new FasilitasController();
  private final Pengguna user; private final Color wine=new Color(125,42,67); private final Color cream=new Color(250,246,244);
  public DashboardFrame(Pengguna p){user=p;setTitle("Polmed Space Pass | Dashboard");setDefaultCloseOperation(EXIT_ON_CLOSE);setSize(1180,760);setLocationRelativeTo(null);getContentPane().setBackground(cream);
   JPanel head=new Gradasi(new BorderLayout());head.setBackground(wine);head.setBorder(BorderFactory.createEmptyBorder(18,24,12,24));JLabel title=new JLabel("POLMED SPACE PASS");title.setFont(new Font("SansSerif",Font.BOLD,26));title.setForeground(Color.WHITE);JLabel who=new JLabel("Selamat datang, "+p.getNama()+"  |  "+p.getJenisPengguna());who.setForeground(Color.WHITE);head.add(title,BorderLayout.NORTH);head.add(who,BorderLayout.SOUTH);
@@ -20,9 +23,52 @@ tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==0){JPanel baru=home();Tem
  private Connection conn()throws SQLException{return KoneksiDB.getInstance().getConnection();}
  private JPanel home(){return new Beranda(user);}
  private String count(String sql){try(Connection c=conn();Statement s=c.createStatement();ResultSet r=s.executeQuery(sql)){return r.next()?r.getString(1):"0";}catch(Exception e){return "—";}}
- private JPanel facilities(){JPanel p=base();String[] cols={"ID","Kode","Nama","Jenis","Kategori","Lokasi","Jumlah","Kapasitas","Kondisi","Aktif"};JTable table=new JTable(model(cols,"SELECT f.id,f.kode,f.nama,f.jenis,k.nama,f.lokasi,f.jumlah_unit,COALESCE(f.kapasitas,'-'),f.kondisi,f.status_aktif FROM fasilitas f JOIN kategori_fasilitas k ON k.id=f.kategori_id ORDER BY f.id DESC"));p.add(new JScrollPane(table),BorderLayout.CENTER);JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT));JButton add=btn("Tambah fasilitas"),edit=btn("Ubah"),del=btn("Nonaktifkan"),refresh=btn("Muat ulang");if(user.getRole()==Role.ADMIN_PRODI){actions.add(add);actions.add(edit);actions.add(del);}actions.add(refresh);p.add(actions,BorderLayout.SOUTH);refresh.addActionListener(e->reload(table,cols,"SELECT f.id,f.kode,f.nama,f.jenis,k.nama,f.lokasi,f.jumlah_unit,COALESCE(f.kapasitas,'-'),f.kondisi,f.status_aktif FROM fasilitas f JOIN kategori_fasilitas k ON k.id=f.kategori_id ORDER BY f.id DESC"));add.addActionListener(e->facilityDialog(null));edit.addActionListener(e->{int r=table.getSelectedRow();if(r>=0)facilityDialog(table.getValueAt(r,0));else warn();});del.addActionListener(e->{int r=table.getSelectedRow();if(r>=0&&JOptionPane.showConfirmDialog(this,"Nonaktifkan fasilitas ini?","Konfirmasi",0)==0)update("UPDATE fasilitas SET status_aktif=0 WHERE id=?",table.getValueAt(r,0));reload(table,cols,"SELECT f.id,f.kode,f.nama,f.jenis,k.nama,f.lokasi,f.jumlah_unit,COALESCE(f.kapasitas,'-'),f.kondisi,f.status_aktif FROM fasilitas f JOIN kategori_fasilitas k ON k.id=f.kategori_id ORDER BY f.id DESC");});return p;}
- private void facilityDialog(Object id){JTextField kode=new JTextField(),nama=new JTextField(),lok=new JTextField(),jumlah=new JTextField("1"),kap=new JTextField();JComboBox<String> jenis=new JComboBox<>(new String[]{"ALAT","RUANG"}),kondisi=new JComboBox<>(new String[]{"BAIK","RUSAK","PERAWATAN"});JComboBox<Item> kategori=new JComboBox<>();try(Connection c=conn();Statement s=c.createStatement();ResultSet r=s.executeQuery("SELECT id,nama FROM kategori_fasilitas ORDER BY nama")){while(r.next())kategori.addItem(new Item(r.getLong(1),r.getString(2)));}catch(Exception e){error(e);return;}if(id!=null)try(Connection c=conn();PreparedStatement s=c.prepareStatement("SELECT * FROM fasilitas WHERE id=?")){s.setObject(1,id);ResultSet r=s.executeQuery();if(r.next()){kode.setText(r.getString("kode"));nama.setText(r.getString("nama"));lok.setText(r.getString("lokasi"));jumlah.setText(r.getString("jumlah_unit"));kap.setText(r.getString("kapasitas"));jenis.setSelectedItem(r.getString("jenis"));kondisi.setSelectedItem(r.getString("kondisi"));for(int i=0;i<kategori.getItemCount();i++)if(kategori.getItemAt(i).id==r.getLong("kategori_id"))kategori.setSelectedIndex(i);}}catch(Exception e){error(e);return;}
- Object[] f={"Kode",kode,"Nama fasilitas",nama,"Jenis",jenis,"Kategori",kategori,"Lokasi (Gedung/ruang)",lok,"Jumlah unit",jumlah,"Kapasitas (khusus ruang)",kap,"Kondisi",kondisi};if(JOptionPane.showConfirmDialog(this,f,id==null?"Tambah fasilitas":"Ubah fasilitas",JOptionPane.OK_CANCEL_OPTION)!=0)return;try(Connection c=conn();PreparedStatement s=c.prepareStatement(id==null?"INSERT INTO fasilitas(kode,nama,jenis,kategori_id,lokasi,jumlah_unit,kapasitas,kondisi) VALUES(?,?,?,?,?,?,?,?)":"UPDATE fasilitas SET kode=?,nama=?,jenis=?,kategori_id=?,lokasi=?,jumlah_unit=?,kapasitas=?,kondisi=? WHERE id=?")){s.setString(1,kode.getText().trim());s.setString(2,nama.getText().trim());s.setString(3,(String)jenis.getSelectedItem());s.setLong(4,kategori.getItemAt(kategori.getSelectedIndex()).id);s.setString(5,lok.getText().trim());s.setInt(6,Integer.parseInt(jumlah.getText()));if(kap.getText().isBlank())s.setNull(7,Types.INTEGER);else s.setInt(7,Integer.parseInt(kap.getText()));s.setString(8,(String)kondisi.getSelectedItem());if(id!=null)s.setObject(9,id);s.executeUpdate();ok("Data fasilitas disimpan.");}catch(Exception e){error(e);}}
+
+ // Atribusi AI (Claude): tab Fasilitas dipindah ke FasilitasController/FasilitasDAO; tampilan tidak lagi menulis SQL fasilitas.
+ private JPanel facilities(){
+  JPanel p=base();
+  String[] cols={"ID","Kode","Nama","Jenis","Kategori","Lokasi","Jumlah","Kapasitas","Kondisi","Aktif"};
+  JTable table=new JTable(modelFasilitas(cols));
+  p.add(new JScrollPane(table),BorderLayout.CENTER);
+  JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT));
+  JButton add=btn("Tambah fasilitas"),edit=btn("Ubah"),del=btn("Nonaktifkan"),refresh=btn("Muat ulang");
+  if(user.getRole()==Role.ADMIN_PRODI){actions.add(add);actions.add(edit);actions.add(del);}
+  actions.add(refresh);p.add(actions,BorderLayout.SOUTH);
+  refresh.addActionListener(e->table.setModel(modelFasilitas(cols)));
+  add.addActionListener(e->{facilityDialog(null);table.setModel(modelFasilitas(cols));});
+  edit.addActionListener(e->{int r=table.getSelectedRow();if(r>=0){facilityDialog(((Number)table.getValueAt(r,0)).longValue());table.setModel(modelFasilitas(cols));}else warn();});
+  del.addActionListener(e->{int r=table.getSelectedRow();if(r<0){warn();return;}
+   if(JOptionPane.showConfirmDialog(this,"Nonaktifkan fasilitas ini?","Konfirmasi",0)!=0)return;
+   try{fasilitasCtl.nonaktifkan(((Number)table.getValueAt(r,0)).longValue());ok("Perubahan disimpan.");}catch(Exception ex){error(ex);}
+   table.setModel(modelFasilitas(cols));});
+  return p;}
+ private DefaultTableModel modelFasilitas(String[] cols){
+  DefaultTableModel m=new DefaultTableModel(cols,0){public boolean isCellEditable(int r,int c){return false;}};
+  try{for(Fasilitas f:fasilitasCtl.daftar())m.addRow(new Object[]{f.getId(),f.getKode(),f.getNama(),f.getJenis(),f.getKategori().getNama(),f.getLokasi(),f.getJumlahUnit(),f.getKapasitas()==null?"-":f.getKapasitas(),f.getKondisi(),f.labelStatus()});}
+  catch(Exception e){m.addRow(new Object[]{"Gagal memuat: "+e.getMessage()});}
+  return m;}
+ private void facilityDialog(Long id){
+  JTextField kode=new JTextField(),nama=new JTextField(),lok=new JTextField(),jumlah=new JTextField("1"),kap=new JTextField();
+  JComboBox<String> jenis=new JComboBox<>(new String[]{"ALAT","RUANG"}),kondisi=new JComboBox<>(new String[]{"BAIK","RUSAK","PERAWATAN"});
+  JComboBox<KategoriFasilitas> kategori=new JComboBox<>();
+  try{
+   for(KategoriFasilitas k:fasilitasCtl.kategori())kategori.addItem(k);
+   if(id!=null){
+    Fasilitas lama=fasilitasCtl.cari(id).orElseThrow(()->new DataTidakValidException("Fasilitas tidak ditemukan."));
+    kode.setText(lama.getKode());nama.setText(lama.getNama());lok.setText(lama.getLokasi());jumlah.setText(String.valueOf(lama.getJumlahUnit()));
+    kap.setText(lama.getKapasitas()==null?"":String.valueOf(lama.getKapasitas()));jenis.setSelectedItem(lama.getJenis());kondisi.setSelectedItem(lama.getKondisi());
+    for(int i=0;i<kategori.getItemCount();i++)if(kategori.getItemAt(i).getId()==lama.getKategori().getId())kategori.setSelectedIndex(i);
+   }
+  }catch(Exception e){error(e);return;}
+  Object[] f={"Kode",kode,"Nama fasilitas",nama,"Jenis",jenis,"Kategori",kategori,"Lokasi (Gedung/ruang)",lok,"Jumlah unit",jumlah,"Kapasitas (khusus ruang)",kap,"Kondisi",kondisi};
+  if(JOptionPane.showConfirmDialog(this,f,id==null?"Tambah fasilitas":"Ubah fasilitas",JOptionPane.OK_CANCEL_OPTION)!=0)return;
+  try{
+   int n=FasilitasController.angka(jumlah.getText(),"Jumlah unit");
+   Integer kapasitas=FasilitasController.angkaOpsional(kap.getText(),"Kapasitas");
+   fasilitasCtl.simpan(new Fasilitas(id==null?0:id,kode.getText().trim(),nama.getText().trim(),(String)jenis.getSelectedItem(),(KategoriFasilitas)kategori.getSelectedItem(),lok.getText().trim(),n,kapasitas,(String)kondisi.getSelectedItem(),true));
+   ok("Data fasilitas disimpan.");
+  }catch(Exception e){error(e);}
+ }
  private JPanel loans(){JPanel p=base();String[] cols={"ID","Kode","Pemohon","Kegiatan","Status","Diajukan"};JTable t=new JTable(model(cols,loanSql()));p.add(new JScrollPane(t),BorderLayout.CENTER);JPanel a=new JPanel(new FlowLayout(FlowLayout.LEFT));JButton create=btn("Ajukan peminjaman"),refresh=btn("Muat ulang");a.add(create);
 JButton batal=btn("Batalkan"),serah=btn("Serahkan"),riwayat=btn("Riwayat");
 a.add(batal);a.add(riwayat);if(user.getRole()==Role.ADMIN_PRODI)a.add(serah);
