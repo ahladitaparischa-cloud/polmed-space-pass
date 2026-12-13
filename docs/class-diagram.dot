@@ -1,0 +1,72 @@
+digraph G {
+  rankdir=BT; fontname="Helvetica"; nodesep=0.35; ranksep=0.7; compound=true;
+  node [shape=record, fontname="Helvetica", fontsize=10, style=filled, fillcolor="#FDF8F6", color="#7D2A43"];
+  edge [fontname="Helvetica", fontsize=9, color="#555555"];
+
+  subgraph cluster_model { label="model"; style=dashed; color="#999999";
+    Pengguna [label="{«abstract» Pengguna|- id: long\l- loginId: String\l- nama: String\l- role: Role\l- aktif: boolean\l|+ «abstract» getJenisPengguna(): String\l}"];
+    Mahasiswa [label="{Mahasiswa|- nim: String\l- programStudi: String\l|+ getJenisPengguna(): String\l}"];
+    AdminProdi [label="{AdminProdi||+ getJenisPengguna(): String\l}"];
+    Role [label="{«enum» Role|MAHASISWA\lPENGURUS_HMPS\lADMIN_PRODI\l}", fillcolor="#EEEEEE"];
+    BarisLaporan [label="{«record» BarisLaporan|kode, pemohon, kegiatan,\lstatus: String\ltanggal: LocalDateTime\l}", fillcolor="#EEEEEE"];
+  }
+  subgraph cluster_exc { label="exception"; style=dashed; color="#999999";
+    SpacePassException [label="{SpacePassException|+ SpacePassException(pesan)\l}"];
+    DataTidakValidException [label="DataTidakValidException"];
+    BentrokJadwalException [label="BentrokJadwalException"];
+    StatusPengajuanException [label="StatusPengajuanException"];
+    AksesDitolakException [label="AksesDitolakException"];
+  }
+  subgraph cluster_data { label="basisdata / dao / util"; style=dashed; color="#999999";
+    KoneksiDB [label="{«Singleton» KoneksiDB|- INSTANCE: KoneksiDB\l|+ getInstance(): KoneksiDB\l+ getConnection(): Connection\l}"];
+    AutentikasiDAO [label="{AutentikasiDAO||+ login(login, password): Pengguna\l}"];
+    LaporanDAO [label="{LaporanDAO||+ semua(): List\<BarisLaporan\>\l}"];
+    PasswordUtil [label="{PasswordUtil||+ hash(password): String\l+ verify(password, hash): boolean\l}"];
+  }
+  subgraph cluster_logic { label="service / controller"; style=dashed; color="#999999";
+    PeminjamanService [label="{PeminjamanService||+ ajukan(...): String\l+ putuskan(id, admin, setuju, catatan)\l+ batalkan(id, pengguna)\l+ serahkan(id, admin)\l- cekStok(...)\l}"];
+    ValidasiPengajuan [label="{ValidasiPengajuan||+ periksa(...)\l}"];
+    LaporanController [label="{LaporanController||+ urutkanTerbaru(data): List\l+ saringStatus(data, status): List\l+ rekapPerStatus(data): Map\l+ eksporCsv(tujuan): int\l}"];
+  }
+  subgraph cluster_view { label="view"; style=dashed; color="#999999";
+    LoginFrame [label="{LoginFrame|JFrame|- prosesLogin()\l- buatAdmin()\l}"];
+    DashboardFrame [label="{DashboardFrame|JFrame|- eksporLaporan()  «SwingWorker»\l+ dispose()\l}"];
+    Beranda [label="{Beranda|JPanel}"];
+    Gradasi [label="{Gradasi|JPanel}"];
+    Tema [label="{Tema||+ pasang()\l~ hias(Component)\l}"];
+  }
+
+  Mahasiswa -> Pengguna [arrowhead=empty];
+  AdminProdi -> Pengguna [arrowhead=empty];
+  Pengguna -> Role [arrowhead=vee, label="role"];
+  DataTidakValidException -> SpacePassException [arrowhead=empty];
+  BentrokJadwalException -> SpacePassException [arrowhead=empty];
+  StatusPengajuanException -> SpacePassException [arrowhead=empty];
+  AksesDitolakException -> SpacePassException [arrowhead=empty];
+
+  AutentikasiDAO -> KoneksiDB [style=dashed, arrowhead=vee, label="uses"];
+  AutentikasiDAO -> PasswordUtil [style=dashed, arrowhead=vee, label="uses"];
+  AutentikasiDAO -> Pengguna [style=dashed, arrowhead=vee, label="creates"];
+  LaporanDAO -> KoneksiDB [style=dashed, arrowhead=vee, label="uses"];
+  LaporanDAO -> BarisLaporan [style=dashed, arrowhead=vee, label="creates"];
+  PeminjamanService -> KoneksiDB [style=dashed, arrowhead=vee, label="uses"];
+  PeminjamanService -> ValidasiPengajuan [style=dashed, arrowhead=vee, label="uses"];
+  PeminjamanService -> BentrokJadwalException [style=dashed, arrowhead=vee, label="throws"];
+  PeminjamanService -> StatusPengajuanException [style=dashed, arrowhead=vee, label="throws"];
+  PeminjamanService -> AksesDitolakException [style=dashed, arrowhead=vee, label="throws"];
+  ValidasiPengajuan -> DataTidakValidException [style=dashed, arrowhead=vee, label="throws"];
+  ValidasiPengajuan -> Pengguna [style=dashed, arrowhead=vee];
+  LaporanController -> LaporanDAO [arrowhead=odiamond, label="dao"];
+  LaporanController -> BarisLaporan [style=dashed, arrowhead=vee];
+  LoginFrame -> AutentikasiDAO [style=dashed, arrowhead=vee, label="uses"];
+  LoginFrame -> DashboardFrame [style=dashed, arrowhead=vee, label="opens"];
+  LoginFrame -> Gradasi [style=dashed, arrowhead=vee];
+  LoginFrame -> KoneksiDB [style=dashed, arrowhead=vee];
+  DashboardFrame -> PeminjamanService [style=dashed, arrowhead=vee, label="uses"];
+  DashboardFrame -> LaporanController [style=dashed, arrowhead=vee, label="uses"];
+  DashboardFrame -> Pengguna [arrowhead=vee, label="user"];
+  DashboardFrame -> KoneksiDB [style=dashed, arrowhead=vee];
+  DashboardFrame -> PasswordUtil [style=dashed, arrowhead=vee];
+  DashboardFrame -> Beranda [style=dashed, arrowhead=vee];
+  Beranda -> KoneksiDB [style=dashed, arrowhead=vee];
+}

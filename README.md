@@ -1,6 +1,9 @@
 # Polmed Space Pass
 
-Aplikasi desktop Java Swing untuk pengelolaan peminjaman fasilitas, laboratorium, studio, dan ruang Gedung N Politeknik Negeri Medan.
+Aplikasi desktop Java Swing untuk pengelolaan peminjaman fasilitas, laboratorium, studio, dan ruang Gedung N Politeknik Negeri Medan. Penggunanya adalah mahasiswa/pengurus HMPS yang mengajukan peminjaman dan admin prodi yang memutuskan.
+
+## Masalah yang diselesaikan
+Peminjaman fasilitas dan ruang membutuhkan pencatatan pengajuan, pemeriksaan jadwal yang bentrok, persetujuan, dan surat izin. Aplikasi ini menyatukan alur itu: pengajuan, persetujuan admin, penerbitan surat PDF ber-QR, hingga pengembalian dan laporan.
 
 ## Teknologi
 - Java 17, Maven, Swing, MySQL/JDBC
@@ -45,7 +48,7 @@ Aplikasi desktop Java Swing untuk pengelolaan peminjaman fasilitas, laboratorium
 - Akun awal tidak disertai password bawaan.
 - Pastikan seluruh modul diuji di komputer NetBeans dan versi MySQL yang digunakan sebelum presentasi.
 
-## Atribusi
+## Atribusi AI
 Bagian struktur dan implementasi modul GUI/CRUD/peminjaman/dokumen pada paket ini dibantu AI dan perlu dipahami serta diverifikasi oleh pengembang sebelum digunakan sebagai tugas akademik.
 
 ## Pembaruan (dibantu AI)
@@ -57,3 +60,35 @@ Alur: DIAJUKAN → DISETUJUI → (Serahkan) BERLANGSUNG → (Pengembalian) SELES
 - Enkapsulasi: field `private final` dengan getter.
 - Singleton: `KoneksiDB`.
 - Pemisahan lapisan: view → `PeminjamanService` (aturan bisnis, transaksi) → database.
+
+## Struktur paket
+```
+id.polmed.spacepass
+├── model        Pengguna (abstract), Mahasiswa, AdminProdi, Role, BarisLaporan (record)
+├── exception    SpacePassException dan turunannya: DataTidakValid, BentrokJadwal, StatusPengajuan, AksesDitolak
+├── basisdata    KoneksiDB (Singleton), UjiKoneksi
+├── dao          AutentikasiDAO, LaporanDAO
+├── service      PeminjamanService (transaksi), ValidasiPengajuan
+├── controller   LaporanController (urut, saring, rekap, ekspor CSV)
+├── util         PasswordUtil
+├── view         LoginFrame, DashboardFrame, Beranda, Tema, Gradasi
+└── Main
+```
+Skrip basis data: `database/polmed_space_pass.sql`. Class diagram: `docs/class-diagram.png` (sumber: `docs/class-diagram.dot`).
+
+## Menjalankan JAR
+```
+mvn clean package
+java -jar target/polmed-space-pass-1.0.0.jar
+```
+JAR sudah memuat seluruh pustaka. MySQL harus berjalan dan database sudah diimpor (lihat Persiapan database).
+
+## Pengujian
+`mvn test` menjalankan tes JUnit 5: validasi pengajuan (nilai batas waktu, jenis HMPS), PasswordUtil (batas 8 karakter, salt acak, hash rusak), polimorfisme Pengguna, hierarki eksepsi, serta pengurutan/penyaringan/rekap laporan.
+
+## Design pattern
+Singleton pada `KoneksiDB`; alasan dan dua kemungkinan nyata penggunaannya tertulis di komentar kelas tersebut.
+
+## Rincian atribusi AI
+- Sebelumnya: struktur dan implementasi modul GUI/CRUD/peminjaman/dokumen (lihat bagian Atribusi AI di atas dan komentar di kodenya).
+- Pembaruan terakhir (Claude): keluarga kelas `exception`, `ValidasiPengajuan` (dipindahkan dari `PeminjamanService.ajukan`), `LaporanDAO`, `LaporanController` beserta ekspor laporan memakai `SwingWorker` di `DashboardFrame`, komentar alasan Singleton di `KoneksiDB`, JavaDoc beberapa method, tambahan kelas uji, plugin Maven Shade di `pom.xml`, dan class diagram. Setiap bagian punya komentar atribusi tepat di atas kodenya.
