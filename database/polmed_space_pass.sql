@@ -1,6 +1,18 @@
 CREATE DATABASE IF NOT EXISTS polmed_space_pass
 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE polmed_space_pass;
+DROP TABLE IF EXISTS riwayat_status;
+DROP TABLE IF EXISTS pengembalian;
+DROP TABLE IF EXISTS surat_digital;
+DROP TABLE IF EXISTS persetujuan;
+DROP TABLE IF EXISTS detail_peminjaman;
+DROP TABLE IF EXISTS peminjaman;
+DROP TABLE IF EXISTS fasilitas;
+DROP TABLE IF EXISTS kategori_fasilitas;
+DROP TABLE IF EXISTS keanggotaan_hmps;
+DROP TABLE IF EXISTS hmps;
+DROP TABLE IF EXISTS pengguna;
+DROP TABLE IF EXISTS program_studi;
 
 CREATE TABLE program_studi (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
