@@ -14,6 +14,15 @@ public final class PasswordUtil {
     private PasswordUtil() {}
 
     // Atribusi AI: utilitas hash password dibuat dengan PBKDF2 agar password tidak disimpan sebagai teks biasa.
+    /**
+     * Membuat hash password untuk disimpan di basis data.
+     *
+     * <p>Hasilnya berformat {@code iterasi:salt:hash} (Base64). Salt acak 16 byte dibuat baru pada setiap
+     * pemanggilan, sehingga password yang sama menghasilkan teks hash yang berbeda; jangan membandingkan
+     * hash dengan {@code equals}, gunakan {@link #verify}. Panjang tepat 8 karakter masih diterima.
+     *
+     * @throws IllegalArgumentException bila password null atau kurang dari 8 karakter
+     */
     public static String hash(String password) {
         if (password == null || password.length() < 8) {
             throw new IllegalArgumentException("Password minimal 8 karakter.");
@@ -25,6 +34,12 @@ public final class PasswordUtil {
                 + ":" + Base64.getEncoder().encodeToString(derived);
     }
 
+    /**
+     * Mencocokkan password dengan hash tersimpan.
+     *
+     * <p>Tidak pernah melempar eksepsi: hash yang rusak, kosong, atau berformat salah dianggap tidak cocok
+     * dan hasilnya {@code false}, agar data lama yang cacat tidak membuat aplikasi berhenti saat login.
+     */
     public static boolean verify(String password, String encoded) {
         if (password == null || encoded == null) return false;
         try {

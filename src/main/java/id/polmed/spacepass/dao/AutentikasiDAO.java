@@ -6,6 +6,16 @@ import id.polmed.spacepass.util.PasswordUtil;
 import java.sql.*;
 
 public class AutentikasiDAO {
+    /**
+     * Memeriksa login.
+     *
+     * <p>Mengembalikan {@code null} (bukan melempar eksepsi) untuk tiga keadaan yang sengaja tidak
+     * dibedakan: akun tidak ada, akun nonaktif, dan password salah. Dengan begitu pesan di layar login
+     * tidak membocorkan apakah sebuah NIM/username terdaftar.
+     *
+     * @return {@link AdminProdi} atau {@link Mahasiswa} sesuai peran, atau {@code null} bila login gagal
+     * @throws SQLException bila basis data tidak dapat dihubungi
+     */
     public Pengguna login(String nimAtauUsername, String password) throws SQLException {
         String sql = """
             SELECT p.id, p.login_id, p.nim, p.nama, p.password_hash,

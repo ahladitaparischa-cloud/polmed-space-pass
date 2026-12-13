@@ -4,6 +4,22 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
+/**
+ * Pintu tunggal ke MySQL.
+ *
+ * <p>Design pattern: Singleton.
+ * <br>Alasan: alamat server, nama pengguna, dan password database harus sama di seluruh aplikasi,
+ * jadi dibaca sekali di satu tempat. Tanpa pintu tunggal, tiap DAO bisa membaca pengaturannya
+ * sendiri dan satu bagian aplikasi bisa terhubung ke database yang berbeda dari bagian lain.
+ * Kelas ini sengaja hanya menyimpan konfigurasi, bukan koneksi, sehingga aman dipakai banyak thread.
+ * <br>Dua kemungkinan nyata yang membuatnya perlu:
+ * <br>(1) MySQL di komputer demo berbeda dari komputer pengembang, cukup ubah -Dpolmed.db.url
+ * (dan user/password) satu kali saat menjalankan JAR;
+ * <br>(2) tes yang butuh database terpisah dapat mengarahkan seluruh aplikasi ke database uji
+ * hanya dengan mengubah properti yang sama.
+ */
+// Atribusi AI (Claude): komentar alasan pola Singleton di atas ditulis dengan bantuan AI; kodenya
+// sendiri tidak diubah.
 public final class KoneksiDB {
     private static final KoneksiDB INSTANCE = new KoneksiDB();
 
